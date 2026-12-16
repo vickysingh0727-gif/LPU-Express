@@ -121,7 +121,15 @@ http.createServer((req, res) => {
       send(res, 200, publicView(order));
     });
   }
-
+// Logo
+  if (req.method === 'GET' && url.pathname === '/lpu-logo.png') {
+    const logo = path.join(__dirname, 'public', 'lpu-logo.png');
+    return fs.readFile(logo, (err, data) => {
+      if (err) return send(res, 404, { error: 'Logo not found' });
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      res.end(data);
+    });
+  }
   // Static pages (index.html, runner.html)
   if (req.method === 'GET' && PAGES[url.pathname]) {
     const file = path.join(__dirname, 'public', PAGES[url.pathname]);
