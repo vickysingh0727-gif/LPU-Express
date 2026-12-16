@@ -100,7 +100,7 @@ function orderCard(o) {
     }
   };
 
-  c.append(btn, msg);
+  if (o.step < STEPS.length - 1) c.append(btn, msg);
   return c;
 }
 
@@ -109,7 +109,7 @@ async function load() {
   try {
     const orders = await api('/api/orders');
     $('keybox').hidden = true;
-    const active = orders.filter(o => o.step < STEPS.length - 1);
+    const active = orders;
     const list = $('list');
     list.replaceChildren(...active.map(orderCard));
     if (!active.length) {
