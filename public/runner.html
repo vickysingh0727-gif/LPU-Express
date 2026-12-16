@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LPU Express - Delivery partner</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin:0 auto; max-width:460px; padding:16px; font-family:system-ui, sans-serif; }
+  article { border:1px solid #888; border-radius:10px; padding:12px; margin-top:12px; }
+  button { padding:10px 16px; font:inherit; border:0; border-radius:8px; background:#c2410c; color:#fff; }
+</style>
+</head>
+<body>
+<h1>Delivery orders</h1>
+<div id="orders"></div>
+<script>
+  const STEPS = ['Placed', 'Accepted', 'Picked up', 'On the way', 'Delivered'];
+  const key = encodeURIComponent(prompt('Runner key') || '');
+  const box = document.getElementById('orders');
+
+  async function load() {
+    const response = await fetch('/api/orders?key=' + key);
+    if (!response.ok) return box.textContent = 'Wrong key. Refresh to try again.';
+    const orders = await response.json();
+    box.replaceChildren(...orders.map(card));
+    if (!orders.length) box.textContent = 'No orders yet.';
+  }
+
+  function card(order) {
+    const el = document.createElement('article');
+    const info = document.createElement('p');
+    info.textContent = `${order.hostel}, Room ${order.room} | ${order.name} (${order.phone}) | ${order.items} | ${STEPS[order.step]}`;
+    el.append(info);
+    if (order.step < STEPS.length - 1) {
+      const button = document.createElement('button');
+      button.textContent = 'Mark ' + STEPS[order.step + 1];
+      button.onclick = async () => {
+        const otp = order.step === STEPS.length - 2 ? prompt('OTP from student') : '';
+        const response = await fetch(`/api/next?key=${key}&id=${order.id}`, {
+          method: 'POST',
+          body: JSON.stringify({ otp })
+        });
+        if (!response.ok) alert((await response.json()).error);
+        load();
+      };
+      el.append(button);
+    }
+    return el;
+  }
+
+  load();
+  setInterval(load, 5000); // check for new orders
+</script>
+</body>
+</html>

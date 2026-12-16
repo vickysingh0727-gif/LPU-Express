@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LPU Express</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin:0 auto; max-width:460px; padding:16px; font-family:system-ui, sans-serif; }
+  header { background:#c2410c; color:#fff; padding:20px; border-radius:12px; }
+  h1 { margin:0; }
+  header p { margin:4px 0 0; }
+  input, textarea, button { width:100%; padding:12px; margin-top:10px; font:inherit; border-radius:8px; border:1px solid #888; }
+  button { background:#c2410c; color:#fff; border:0; cursor:pointer; }
+  #steps { list-style:none; padding:0; }
+  #steps li { border-left:5px solid #8886; padding:10px 14px; }
+  #steps li.done { border-color:#16a34a; font-weight:700; }
+  #otp { font-size:2rem; letter-spacing:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LPU Express</h1>
+  <p>Delivered to your hostel room.</p>
+</header>
+
+<form id="form">
+  <input name="name" placeholder="Your name" required>
+  <input name="phone" type="tel" pattern="[0-9]{10}" placeholder="10-digit phone number" required>
+  <input name="hostel" placeholder="Hostel (e.g. BH-1)" required>
+  <input name="room" placeholder="Room number" required>
+  <textarea name="items" rows="3" placeholder="Items you need and which shop" required></textarea>
+  <button>Place order</button>
+</form>
+<p id="message" role="status"></p>
+
+<section id="tracking" hidden>
+  <h2>Track your order</h2>
+  <p>Give this OTP to the delivery partner at your door:</p>
+  <div id="otp"></div>
+  <ul id="steps"></ul>
+  <button id="again">New order</button>
+</section>
+
+<script>
+  const STEPS = ['Placed', 'Accepted', 'Picked up', 'On the way', 'Delivered'];
+  const $ = id => document.getElementById(id);
+  let source;
+
+  function showForm() {
+    if (source) source.close();
+    localStorage.removeItem('orderId');
+    $('form').hidden = false;
+    $('tracking').hidden = true;
+  }
+
+  function track(id) {
+    $('form').hidden = true;
+    $('tracking').hidden = false;
+    source = new EventSource('/events?id=' + encodeURIComponent(id));
+    source.onmessage = event => {
+      const order = JSON.parse(event.data);
+      $('otp').textContent = order.otp;
+      $('steps').replaceChildren(...STEPS.map((step, i) => {
+        const li = document.createElement('li');
+        li.textContent = step;
+        if (i <= order.step) li.className = 'done';
+        return li;
+      }));
+    };
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) showForm(); // order no longer exists
+    };
+  }
+
+  $('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    $('message').textContent = '';
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify(Object.fromEntries(new FormData(event.target)))
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      localStorage.setItem('orderId', data.id);
+      event.target.reset();
+      track(data.id);
+    } catch (error) {
+      $('message').textContent = error.message;
+    }
+  });
+
+  $('again').addEventListener('click', showForm);
+  const saved = localStorage.getItem('orderId');
+  if (saved) track(saved);
+</script>
+</body>
+</html>
