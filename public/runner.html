@@ -35,7 +35,7 @@
 <script>
 const STEPS = ['Placed', 'Accepted', 'Picked up', 'On the way', 'Delivered'];
 const $ = id => document.getElementById(id);
-let key = localStorage.getItem('runnerKey') || new URLSearchParams(location.search).get('key') || '';
+let key = sessionStorage.getItem('runnerKey') || new URLSearchParams(location.search).get('key') || '';
 
 async function api(path, opts = {}) {
   const sep = path.includes('?') ? '&' : '?';
@@ -120,7 +120,7 @@ async function load() {
     }
   } catch (e) {
     if (e.message === 'Wrong runner key') {
-      localStorage.removeItem('runnerKey');
+      sessionStorage.removeItem('runnerKey');
       key = '';
       $('keybox').hidden = false;
       $('keyMsg').textContent = 'Wrong key. Enter Again.';
@@ -134,7 +134,7 @@ function isTyping() {
 
 $('keyBtn').onclick = () => {
   key = $('keyInput').value.trim();
-  localStorage.setItem('runnerKey', key);
+  sessionStorage.setItem('runnerKey', key);
   load();
 };
 
