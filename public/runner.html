@@ -24,7 +24,7 @@
 <header><h1>LPU Express - Runner</h1></header>
 <main>
   <div id="keybox" class="keybox" hidden>
-    <p>Runner key daalo:</p>
+    <p>Enter Runner key:</p>
     <input id="keyInput" type="password" placeholder="Runner key">
     <button id="keyBtn">Login</button>
     <div class="msg" id="keyMsg"></div>
@@ -51,7 +51,7 @@ async function api(path, opts = {}) {
 function line(text) {
   const d = document.createElement('div');
   d.className = 'row';
-  d.textContent = text; // textContent se HTML injection nahi hoga
+  d.textContent = text; // HTML from TestContent will not be injected
   return d;
 }
 
@@ -82,7 +82,7 @@ function orderCard(o) {
   const btn = document.createElement('button');
   btn.textContent = `Mark: ${STEPS[o.step + 1]}`;
 
-  // Delivery se pehle OTP maangna
+  // Ask for a otp before delivery
   if (o.step === STEPS.length - 2) c.append(otpIn);
 
   btn.onclick = async () => {
@@ -115,7 +115,7 @@ async function load() {
     if (!active.length) {
       const e = document.createElement('div');
       e.className = 'empty';
-      e.textContent = 'Abhi koi active order nahi hai.';
+      e.textContent = 'No Active Order At This Moment.';
       list.append(e);
     }
   } catch (e) {
@@ -123,7 +123,7 @@ async function load() {
       localStorage.removeItem('runnerKey');
       key = '';
       $('keybox').hidden = false;
-      $('keyMsg').textContent = 'Galat key. Dobara daalo.';
+      $('keyMsg').textContent = 'Wrong key. Enter Again.';
     }
   }
 }
