@@ -1,56 +1,145 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="hi">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LPU Express - Delivery partner</title>
+<title>LPU Express - Runner</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { margin:0 auto; max-width:460px; padding:16px; font-family:system-ui, sans-serif; }
-  article { border:1px solid #888; border-radius:10px; padding:12px; margin-top:12px; }
-  button { padding:10px 16px; font:inherit; border:0; border-radius:8px; background:#c2410c; color:#fff; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f5f5; color: #222; }
+  header { background: #c0392b; color: #fff; padding: 16px; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { padding: 12px; max-width: 600px; margin: auto; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px #0002; }
+  .row { margin: 4px 0; }
+  .status { display: inline-block; background: #fdecea; color: #c0392b; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
+  input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; width: 100%; box-sizing: border-box; margin-top: 6px; font-size: 15px; }
+  button { background: #c0392b; color: #fff; border: 0; padding: 10px 14px; border-radius: 8px; font-size: 15px; margin-top: 8px; width: 100%; }
+  button:disabled { background: #aaa; }
+  .msg { color: #c0392b; font-size: 14px; min-height: 18px; margin-top: 6px; }
+  .keybox { background: #fff; padding: 14px; border-radius: 10px; }
+  .empty { color: #666; text-align: center; padding: 30px 0; }
 </style>
 </head>
 <body>
-<h1>Delivery orders</h1>
-<div id="orders"></div>
+<header><h1>LPU Express - Runner</h1></header>
+<main>
+  <div id="keybox" class="keybox" hidden>
+    <p>Runner key daalo:</p>
+    <input id="keyInput" type="password" placeholder="Runner key">
+    <button id="keyBtn">Login</button>
+    <div class="msg" id="keyMsg"></div>
+  </div>
+  <div id="list"></div>
+</main>
+
 <script>
-  const STEPS = ['Placed', 'Accepted', 'Picked up', 'On the way', 'Delivered'];
-  const key = encodeURIComponent(prompt('Runner key') || '');
-  const box = document.getElementById('orders');
+const STEPS = ['Placed', 'Accepted', 'Picked up', 'On the way', 'Delivered'];
+const $ = id => document.getElementById(id);
+let key = localStorage.getItem('runnerKey') || new URLSearchParams(location.search).get('key') || '';
 
-  async function load() {
-    const response = await fetch('/api/orders?key=' + key);
-    if (!response.ok) return box.textContent = 'Wrong key. Refresh to try again.';
-    const orders = await response.json();
-    box.replaceChildren(...orders.map(card));
-    if (!orders.length) box.textContent = 'No orders yet.';
-  }
+async function api(path, opts = {}) {
+  const sep = path.includes('?') ? '&' : '?';
+  const res = await fetch(`${path}${sep}key=${encodeURIComponent(key)}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Error');
+  return data;
+}
 
-  function card(order) {
-    const el = document.createElement('article');
-    const info = document.createElement('p');
-    info.textContent = `${order.hostel}, Room ${order.room} | ${order.name} (${order.phone}) | ${order.items} | ${STEPS[order.step]}`;
-    el.append(info);
-    if (order.step < STEPS.length - 1) {
-      const button = document.createElement('button');
-      button.textContent = 'Mark ' + STEPS[order.step + 1];
-      button.onclick = async () => {
-        const otp = order.step === STEPS.length - 2 ? prompt('OTP from student') : '';
-        const response = await fetch(`/api/next?key=${key}&id=${order.id}`, {
-          method: 'POST',
-          body: JSON.stringify({ otp })
-        });
-        if (!response.ok) alert((await response.json()).error);
-        load();
-      };
-      el.append(button);
+function line(text) {
+  const d = document.createElement('div');
+  d.className = 'row';
+  d.textContent = text; // textContent se HTML injection nahi hoga
+  return d;
+}
+
+function orderCard(o) {
+  const c = document.createElement('div');
+  c.className = 'card';
+
+  const st = document.createElement('span');
+  st.className = 'status';
+  st.textContent = o.stepName;
+
+  c.append(
+    st,
+    line(`Naam: ${o.name}`),
+    line(`Phone: ${o.phone}`),
+    line(`Hostel: ${o.hostel}, Room ${o.room}`),
+    line(`Saamaan: ${o.items}`)
+  );
+
+  const otpIn = document.createElement('input');
+  otpIn.placeholder = 'Customer ka OTP';
+  otpIn.inputMode = 'numeric';
+  otpIn.maxLength = 4;
+
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+
+  const btn = document.createElement('button');
+  btn.textContent = `Mark: ${STEPS[o.step + 1]}`;
+
+  // Delivery se pehle OTP maangna
+  if (o.step === STEPS.length - 2) c.append(otpIn);
+
+  btn.onclick = async () => {
+    btn.disabled = true;
+    msg.textContent = '';
+    try {
+      await api(`/api/next?id=${encodeURIComponent(o.id)}`, {
+        method: 'POST',
+        body: JSON.stringify({ otp: otpIn.value }),
+      });
+      await load();
+    } catch (e) {
+      msg.textContent = e.message;
+      btn.disabled = false;
     }
-    return el;
-  }
+  };
 
+  c.append(btn, msg);
+  return c;
+}
+
+async function load() {
+  if (!key) { $('keybox').hidden = false; return; }
+  try {
+    const orders = await api('/api/orders');
+    $('keybox').hidden = true;
+    const active = orders.filter(o => o.step < STEPS.length - 1);
+    const list = $('list');
+    list.replaceChildren(...active.map(orderCard));
+    if (!active.length) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = 'Abhi koi active order nahi hai.';
+      list.append(e);
+    }
+  } catch (e) {
+    if (e.message === 'Wrong runner key') {
+      localStorage.removeItem('runnerKey');
+      key = '';
+      $('keybox').hidden = false;
+      $('keyMsg').textContent = 'Galat key. Dobara daalo.';
+    }
+  }
+}
+
+function isTyping() {
+  return document.activeElement && document.activeElement.tagName === 'INPUT';
+}
+
+$('keyBtn').onclick = () => {
+  key = $('keyInput').value.trim();
+  localStorage.setItem('runnerKey', key);
   load();
-  setInterval(load, 5000); // check for new orders
+};
+
+load();
+setInterval(() => { if (!isTyping()) load(); }, 10000); // OTP type karte waqt refresh nahi hoga
 </script>
 </body>
 </html>
