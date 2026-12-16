@@ -65,14 +65,14 @@ function orderCard(o) {
 
   c.append(
     st,
-    line(`Naam: ${o.name}`),
+    line(`Name: ${o.name}`),
     line(`Phone: ${o.phone}`),
     line(`Hostel: ${o.hostel}, Room ${o.room}`),
-    line(`Saamaan: ${o.items}`)
+    line(`Items: ${o.items}`)
   );
 
   const otpIn = document.createElement('input');
-  otpIn.placeholder = 'Customer ka OTP';
+  otpIn.placeholder = 'Enter Customer OTP';
   otpIn.inputMode = 'numeric';
   otpIn.maxLength = 4;
 
@@ -139,7 +139,7 @@ $('keyBtn').onclick = () => {
 };
 
 load();
-setInterval(() => { if (!isTyping()) load(); }, 10000); // OTP type karte waqt refresh nahi hoga
+setInterval(() => { if (!isTyping()) load(); }, 10000); // It will not refresh while you are typing an OTP.
 </script>
 </body>
 </html>
