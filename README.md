@@ -3,7 +3,7 @@
 LPU Express is a full-stack web application developed as a learning project to understand how real-time web applications work. It lets LPU students order items to their hostel room and track the delivery live. The main goal of this project was to gain hands-on experience in connecting a frontend with a Node.js backend.
 
 Through this project, I learned how the client and server communicate to create a real-world application.
-
+Live Demo - https://lpu-express-hy3c.onrender.com/
 ---
 
 ## 🚀 Features
