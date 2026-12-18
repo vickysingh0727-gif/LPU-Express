@@ -7,8 +7,6 @@ Through this project, I learned how the client and server communicate to create 
 <<<<<<< HEAD
 Live Demo - https://lpu-express-hy3c.onrender.com/
 
-=======
->>>>>>> cffd966 (deploy fix)
 ---
 
 ## 🚀 Features
